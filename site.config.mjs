@@ -23,11 +23,9 @@ export default {
   hours: "Open 24 hours, 7 days a week",
   open24h: true,
 
-  // Street address (confirmed by ORyan 2026-11-21 and 2026-11-24; DBA notice published 2026-11-27).
-  // Used in the footer and in the sitewide JSON-LD node. Never use Express's Estero address here.
-  address: { street: "710 North Avenue", city: "Lehigh Acres", region: "FL", postalCode: "33972", country: "US" },
-  // US Census Geocoder (Public_AR_Current benchmark), "710 North Avenue, Lehigh Acres, FL 33972".
-  geo: { latitude: 26.625415, longitude: -81.613585 },
+  // Service-area business: public pages show the city/state only. ORyan asked to keep the
+  // street address hidden (2026-12-12), so no street, postal code or street-level geo is published.
+  address: { city: "Lehigh Acres", region: "FL", country: "US" },
 
   // Published standard pump-out prices (same list as /septic-tank-pumping-cost/).
   // Only edit when ORyan changes the real prices; every Quick answer block reads from here.

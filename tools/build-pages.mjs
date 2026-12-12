@@ -389,7 +389,7 @@ function footer() {
         <a class="footer-phone" href="tel:${SITE.phoneTel}" data-track="call_click" data-loc="footer">${SITE.phoneDisplay}</a>
         <p class="footer-express">Operated by Express Septic Tank Pumping LLC · Text or call <a href="tel:+12394513261">(239) 451-3261</a></p>
         <p class="footer-license">Work performed under FL Certified Plumbing Contractor Raymond F. Dibble, License <a href="https://www.myfloridalicense.com/wl11.asp?mode=0&amp;SID=&amp;brd=&amp;typ=" rel="noopener">#CFC020332</a>, licensed since 1981.</p>
-        <p class="footer-meta">${SITE.address.street}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postalCode}<br>${SITE.hours}<br><a href="mailto:${SITE.email}">${SITE.email}</a></p>
+        <p class="footer-meta">${SITE.address.city}, ${SITE.address.region}<br>${SITE.hours}<br><a href="mailto:${SITE.email}">${SITE.email}</a></p>
         <p class="footer-sms">Text <strong>BOOK</strong> to <a href="sms:+12394513261?&amp;body=BOOK">(239) 451-3261</a> to get our online booking link. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy-policy/">Privacy Policy</a>.</p>
       </div>
       <div>
@@ -720,8 +720,8 @@ function businessNode(lastmod) {
     image: `${SITE.url}/assets/og-rapid-septic-tank-pumping.jpg`,
     description:
       "Residential and commercial septic tank pumping, septic tank cleaning, septic repair, drain field repair and replacement, 24-hour emergency septic service and septic tank locating in Lehigh Acres and nearby Southwest Florida.",
-    address: { "@type": "PostalAddress", streetAddress: a.street, addressLocality: a.city, addressRegion: a.region, postalCode: a.postalCode, addressCountry: a.country },
-    geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
+    // Service-area business: city/state only. ORyan asked to keep the street address hidden (2026-12-12).
+    address: { "@type": "PostalAddress", addressLocality: a.city, addressRegion: a.region, addressCountry: a.country },
     areaServed: [
       { "@type": "City", name: "Lehigh Acres, Florida", sameAs: "https://en.wikipedia.org/wiki/Lehigh_Acres,_Florida" },
       { "@type": "AdministrativeArea", name: "Lee County, Florida", sameAs: "https://en.wikipedia.org/wiki/Lee_County,_Florida" },
@@ -972,7 +972,7 @@ const llms = [
   `- Name: ${SITE.name}`,
   `- Phone: ${SITE.phoneDisplay} (calls answered 24 hours a day, 7 days a week; this is phone availability, not a guaranteed arrival time)`,
   `- Email: ${SITE.email}`,
-  `- Address: ${addr.street}, ${addr.city}, ${addr.region} ${addr.postalCode}`,
+  `- Location: ${addr.city}, ${addr.region}`,
   `- Website: ${SITE.url}/`,
   `- Hours: ${SITE.hours}`,
   "- Primary service area: Lehigh Acres, FL. Also serves Fort Myers, Cape Coral, Naples, Bonita Springs and nearby Southwest Florida communities; call with your address to confirm.",
