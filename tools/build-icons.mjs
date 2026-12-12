@@ -39,5 +39,5 @@ const bg = Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1200" hei
 await sharp(bg).composite([
   { input: markPng, left: 72, top: 64 },
   { input: truckPng, left: 540, top: 250 },
-]).jpeg({ quality: 84, mozjpeg: true }).toFile(join(root, "assets/og-xpress-septic-tank-pumping.jpg"));
+]).jpeg({ quality: 84, mozjpeg: true }).toFile(join(root, "assets/og-rapid-septic-tank-pumping.jpg"));
 console.log("icons + og done");

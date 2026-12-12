@@ -5,13 +5,18 @@
 //
 // Run from the repo root:  node tools/build-pages.mjs
 
-import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (await import(pathToFileURL(join(root, "site.config.mjs")).href)).default;
 const YEAR = new Date().getFullYear();
+// Today in the business's time zone (YYYY-MM-DD). Used only for pages whose content changed.
+const TODAY = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
+const MANIFEST_PATH = join(root, "tools/lastmod.json");
+const manifest = existsSync(MANIFEST_PATH) ? JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) : {};
 
 /* ================= Icons (paths adapted from Lucide, ISC licence) ================= */
 const ICONS = {
@@ -71,7 +76,6 @@ const CITIES = [
   ["bonita-springs", "Bonita Springs", "Bonita_Springs,_Florida"],
 ];
 const SWFL_AREAS = [
-  { "@type": "City", name: "Estero, Florida" },
   { "@type": "City", name: "Lehigh Acres, Florida" },
   ...CITIES.map(([, c]) => ({ "@type": "City", name: `${c}, Florida` })),
 ];
@@ -81,9 +85,9 @@ const PAGES = [
     src: "index.html",
     out: "index.html",
     path: "/",
-    title: "Septic Tank Pumping Lehigh Acres FL | Rapid Septic Tank Pumping",
+    title: "Rapid Septic Tank Pumping | Lehigh Acres & SW Florida",
     description:
-      "Septic tank pumping, cleaning and 24-hour emergency septic service in Lehigh Acres, FL. Rapid Septic Tank Pumping is open 24 hours. Call (239) 506-1163.",
+      "Rapid Septic Tank Pumping is based in Lehigh Acres and serves Southwest Florida. Septic pump-outs from $399.99, 24-hour phone line. Call (239) 506-1163.",
     nav: "home",
     home: true,
   },
@@ -91,9 +95,9 @@ const PAGES = [
     src: "septic-tank-pumping.html",
     out: "septic-tank-pumping-lehigh-acres/index.html",
     path: SERVICES.pumping.path,
-    title: "Septic Tank Pumping & Cleaning in Lehigh Acres | Rapid Septic Tank Pumping",
+    title: "Septic Tank Pumping in Lehigh Acres, FL | Rapid Septic Tank Pumping",
     description:
-      "Septic tank pumping and cleaning in Lehigh Acres, FL: what affects the cost, how often to pump in Florida and what happens on the day. Open 24 hours: (239) 506-1163.",
+      "Septic tank pumping in Lehigh Acres, FL from $399.99: what changes the quote, how often to pump and what happens on the day. Call (239) 506-1163, open 24 hours.",
     nav: "pumping",
     service: SERVICES.pumping,
     crumb: "Septic Tank Pumping",
@@ -243,16 +247,17 @@ const PAGES = [
     out: "privacy/index.html",
     path: "/privacy/",
     title: "Privacy Policy | Rapid Septic Tank Pumping",
-    description: "Privacy Policy for Express Septic Tank Pumping LLC / Xpress. Canonical URL: /privacy-policy/.",
+    description: "Our Privacy Policy has moved to /privacy-policy/.",
     nav: "",
     crumb: "Privacy",
+    noindex: true, // stub that points to /privacy-policy/; kept out of the index and the sitemap
   },
   {
     src: "privacy-policy.html",
     out: "privacy-policy/index.html",
     path: "/privacy-policy/",
-    title: "Privacy Policy | Express Septic / Xpress",
-    description: "Privacy Policy for Express Septic Tank Pumping LLC / Xpress Septic Tank Pumping, including SMS consent and mobile information sharing practices.",
+    title: "Privacy Policy | Rapid Septic Tank Pumping",
+    description: "Privacy Policy for Rapid Septic Tank Pumping (operated by Express Septic Tank Pumping LLC), including SMS consent and mobile information sharing practices.",
     nav: "",
     crumb: "Privacy Policy",
   },
@@ -260,8 +265,8 @@ const PAGES = [
     src: "terms.html",
     out: "terms/index.html",
     path: "/terms/",
-    title: "SMS Terms & Conditions | Express Septic / Xpress",
-    description: "SMS Terms & Conditions for Express Septic Tank Pumping LLC / Xpress customer text messages. STOP/HELP, message frequency, and privacy.",
+    title: "SMS Terms & Conditions | Rapid Septic Tank Pumping",
+    description: "SMS Terms & Conditions for Rapid Septic Tank Pumping customer text messages (operated by Express Septic Tank Pumping LLC). STOP/HELP, message frequency, and privacy.",
     nav: "",
     crumb: "SMS Terms",
   },
@@ -285,6 +290,39 @@ const PAGES = [
     noindex: true,
   },
 ];
+
+/* ================= Service types for guide pages and the cost page ================= */
+const GS = {
+  pump: { label: "Septic Tank Pumping", serviceType: "Septic tank pumping" },
+  emergency: { label: "Emergency Septic Service", serviceType: "Emergency septic service" },
+  locating: { label: "Septic Tank Locating", serviceType: "Septic tank locating" },
+  inspection: { label: "Septic Tank Inspection", serviceType: "Septic tank inspection" },
+  drainfield: { label: "Drain Field Repair", serviceType: "Drain field repair" },
+};
+const GUIDE_SERVICE = {
+  "/first-time-septic-owner-lehigh-acres/": GS.pump,
+  "/septic-guide-for-lehigh-acres-realtors/": GS.inspection,
+  "/buying-or-selling-a-home-with-a-septic-tank-lehigh-acres/": GS.inspection,
+  "/septic-pumping-for-builders-and-contractors-lehigh-acres/": GS.pump,
+  "/septic-service-for-lehigh-acres-landlords/": GS.pump,
+  "/drain-field-not-draining-lehigh-acres/": GS.drainfield,
+  "/septic-backup-in-the-house-lehigh-acres/": GS.emergency,
+  "/septic-maintenance-checklist-lehigh-acres/": GS.pump,
+  "/hurricane-and-rainy-season-septic-prep-lehigh-acres/": GS.pump,
+  "/septic-service-for-lehigh-acres-property-managers/": GS.pump,
+  "/septic-filter-cleaning-lehigh-acres/": GS.pump,
+  "/why-we-pump-both-tanks-lehigh-acres/": GS.pump,
+  "/drain-field-dos-and-donts-lehigh-acres/": GS.drainfield,
+  "/sewage-smell-in-yard-or-house-lehigh-acres/": GS.emergency,
+  "/gurgling-and-slow-drains-lehigh-acres/": GS.pump,
+  "/wet-spots-green-grass-over-drain-field-lehigh-acres/": GS.drainfield,
+  "/septic-alarm-going-off-lehigh-acres/": GS.emergency,
+  "/cant-find-septic-tank-lid-lehigh-acres/": GS.locating,
+  "/garbage-disposal-and-water-softener-septic-lehigh-acres/": GS.pump,
+  "/pools-irrigation-and-septic-lehigh-acres/": GS.pump,
+  "/septic-tank-pumping-cost/": { ...GS.pump, area: "SWFL" },
+};
+for (const pg of PAGES) if (GUIDE_SERVICE[pg.path]) pg.guideService = GUIDE_SERVICE[pg.path];
 
 /* ================= Components ================= */
 const brandMark = (lazy) =>
@@ -347,11 +385,11 @@ function footer() {
     <div class="footer-grid">
       <div class="footer-brand">
         ${brand(false, true)}
-        <p>Residential and commercial septic tank pumping, septic tank cleaning, emergency septic service and septic tank locating in Lehigh Acres and nearby Lee County, Florida.</p>
+        <p>Residential and commercial septic tank pumping, septic tank cleaning, emergency septic service and septic tank locating in Lehigh Acres and nearby Southwest Florida.</p>
         <a class="footer-phone" href="tel:${SITE.phoneTel}" data-track="call_click" data-loc="footer">${SITE.phoneDisplay}</a>
         <p class="footer-express">Operated by Express Septic Tank Pumping LLC · Text or call <a href="tel:+12394513261">(239) 451-3261</a></p>
         <p class="footer-license">Work performed under FL Certified Plumbing Contractor Raymond F. Dibble, License <a href="https://www.myfloridalicense.com/wl11.asp?mode=0&amp;SID=&amp;brd=&amp;typ=" rel="noopener">#CFC020332</a>, licensed since 1981.</p>
-        <p class="footer-meta">${SITE.hours}<br><a href="mailto:${SITE.email}">${SITE.email}</a></p>
+        <p class="footer-meta">${SITE.address.street}, ${SITE.address.city}, ${SITE.address.region} ${SITE.address.postalCode}<br>${SITE.hours}<br><a href="mailto:${SITE.email}">${SITE.email}</a></p>
         <p class="footer-sms">Text <strong>BOOK</strong> to <a href="sms:+12394513261?&amp;body=BOOK">(239) 451-3261</a> to get our online booking link. Msg &amp; data rates may apply. Reply STOP to opt out. <a href="/privacy-policy/">Privacy Policy</a>.</p>
       </div>
       <div>
@@ -412,7 +450,7 @@ function footer() {
       </div>
     </div>
     <div class="footer-bottom">
-      <p>&copy; ${YEAR} EXPRESS SEPTIC TANK PUMPING LLC (dba Xpress Septic Tank Pumping). Serving Lehigh Acres and Lee County, Florida.</p>
+      <p>&copy; ${YEAR} EXPRESS SEPTIC TANK PUMPING LLC (dba Rapid Septic Tank Pumping). Serving Lehigh Acres and Southwest Florida.</p>
       <p><a href="/privacy-policy/">Privacy Policy</a> · <a href="/terms/">SMS Terms</a></p>
     </div>
   </div>
@@ -534,12 +572,22 @@ function reviewsSection() {
 </section>`;
 }
 
-function quoteSection() {
+function areaContext(page) {
+  if (page.home) return { heading: "Need septic service in Lehigh Acres or Southwest Florida?", where: "Lehigh Acres and nearby Southwest Florida" };
+  const city = page.service && page.service.cityName;
+  if (city) return { heading: `Need septic service in ${city}?`, where: `${city} and nearby areas` };
+  if ((page.service && page.service.area === "SWFL") || (page.guideService && page.guideService.area === "SWFL"))
+    return { heading: "Need septic service in Southwest Florida?", where: "Lehigh Acres and nearby Southwest Florida" };
+  return { heading: "Need septic service in Lehigh Acres?", where: "Lehigh Acres and nearby Lee County" };
+}
+
+function quoteSection(page) {
+  const ctx = areaContext(page);
   return `<section class="section section-dark" id="quote" aria-labelledby="quote-heading">
   <div class="container contact-grid">
     <div>
       <p class="eyebrow">Get a quote</p>
-      <h2 id="quote-heading">Need septic service in Lehigh Acres?</h2>
+      <h2 id="quote-heading">${ctx.heading}</h2>
       <p class="section-lead">We're open 24 hours, and calling is the fastest way to get on the schedule. Prefer to write? Send your request online and we'll confirm your appointment.</p>
       <a class="big-call" href="tel:${SITE.phoneTel}" data-track="call_click" data-loc="quote_section">
         ${icon("phone")}
@@ -548,7 +596,7 @@ function quoteSection() {
       <ul class="checks">
         <li>${icon("check")}<span>Pump-outs, tank cleaning and septic backups</span></li>
         <li>${icon("check")}<span>Help finding buried tank lids</span></li>
-        <li>${icon("check")}<span>Lehigh Acres and nearby Lee County</span></li>
+        <li>${icon("check")}<span>${ctx.where}</span></li>
         <li>${icon("check")}<span>${SITE.hours}</span></li>
       </ul>
       <p class="contact-email">Prefer email? <a href="mailto:${SITE.email}">${SITE.email}</a></p>
@@ -575,6 +623,82 @@ function quoteSection() {
 </section>`;
 }
 
+/* ================= Quick answer blocks ================= */
+const money = (v) => "$" + v;
+function priceLead() {
+  const t = SITE.pricing.pumpOut;
+  const plural = (x) => x.short.replace(" bedroom", " bedrooms");
+  return `$${t[0].price} for a ${t[0].short} home, $${t[1].price} for ${plural(t[1])} and $${t[2].price} for ${plural(t[2])}`;
+}
+const PHONE_NOTE = "We answer the phone 24 hours a day, 7 days a week. That is phone availability, not a guaranteed arrival time: when you call, we'll tell you when we can realistically be there.";
+const SERVICE_QA = {
+  "/emergency-septic-service-lehigh-acres/": {
+    q: "Does Rapid handle septic emergencies and backups?",
+    a: "Yes. Septic backups get priority on the schedule. Stop using water and call. Emergency and backup work is quoted on the call; when a routine pump-out is all the tank needs, the standard prices below apply.",
+  },
+  "/septic-tank-locating-lehigh-acres/": {
+    q: "How much does septic tank locating cost?",
+    a: "Finding a buried lid is usually done on the same visit as a pump-out and is quoted on the call. If you're also having the tank pumped, the standard pump-out prices are below.",
+  },
+  "/septic-tank-inspection/": {
+    q: "How much does a septic tank inspection cost?",
+    a: "An inspection is quoted on the call. It's often done together with a pump-out, because an empty tank is the easiest to check. The standard pump-out prices are below.",
+  },
+  "/septic-tank-repair/": {
+    q: "How much does septic tank repair cost?",
+    a: "Repair prices depend on what is wrong, so they're quoted after we see the tank. Most repairs start with a pump-out so the problem can be seen. The standard pump-out prices are below.",
+  },
+  "/drain-field-repair/": {
+    q: "How much does drain field repair cost?",
+    a: "Drain field work is quoted after an inspection, because the cost depends on what is failing: the tank, the lines or the field itself. The first step is usually a pump-out and check. The standard pump-out prices are below.",
+  },
+  "/drain-field-replacement/": {
+    q: "How much does drain field replacement cost?",
+    a: "Replacement is quoted after we inspect the system, and we repair the field instead when that will work. An inspection usually starts with a pump-out. The standard pump-out prices are below.",
+  },
+  "/grease-trap-lift-station-pumping/": {
+    q: "How much does grease trap or lift station pumping cost?",
+    a: "Commercial grease trap and lift station pumping is quoted on the call, because it depends on the size of the trap or wet well and how it is reached. Home septic tank pump-out prices are on our cost page.",
+    noPrices: true,
+  },
+};
+
+function quickAnswer(page) {
+  const tiers = SITE.pricing.pumpOut;
+  const costLink = '<a href="/septic-tank-pumping-cost/">See the full septic tank pumping cost page</a>';
+  const lead = priceLead();
+  const city = page.service && page.service.cityName;
+  let q, a, noPrices = false;
+  if (page.home) {
+    q = "Who pumps septic tanks in Lehigh Acres and Southwest Florida, and what does it cost?";
+    a = `${SITE.name} is a septic company based in Lehigh Acres. We pump and clean residential and commercial septic tanks in Lehigh Acres and nearby Southwest Florida communities. A standard residential pump-out is ${lead}.`;
+  } else if (page.path === SERVICES.pumping.path) {
+    q = "How much does septic tank pumping cost in Lehigh Acres?";
+    a = `At ${SITE.name}, a standard pump-out in Lehigh Acres is ${lead}. The tank is emptied of sludge, scum and liquid, and we tell you what we saw.`;
+  } else if (city) {
+    q = `How much does septic tank pumping cost in ${city}?`;
+    a = `${SITE.name}'s standard pump-out prices are ${lead}. Call with your ${city} address and home size and we'll confirm the price and when we can get there.`;
+  } else if (SERVICE_QA[page.path]) {
+    ({ q, a } = SERVICE_QA[page.path]);
+    noPrices = !!SERVICE_QA[page.path].noPrices;
+  } else return "";
+  const chips = noPrices ? "" : `<ul class="qa-prices" aria-label="Standard septic tank pump-out prices">${tiers.map((t) => `<li><span>${t.label}</span><strong>${money(t.price)}</strong></li>`).join("")}</ul>`;
+  const factors = noPrices ? "" : '<p class="qa-factors"><strong>What can change the quote:</strong> tank size, a buried lid that has to be located and dug up, a long time since the last pump-out, or extra work such as repairs or an emergency backup. We confirm the price before we come out.</p>';
+  return `<section class="quick-answer" aria-labelledby="qa-heading">
+  <div class="container">
+    <div class="qa-card">
+      <p class="eyebrow">Quick answer</p>
+      <h2 id="qa-heading">${esc(q)}</h2>
+      <p class="qa-lead">${a}</p>
+      ${chips}
+      ${factors}
+      <p class="qa-phone">${icon("clock")}<span>${PHONE_NOTE}</span></p>
+      <p class="qa-links">${costLink} · <a href="tel:${SITE.phoneTel}" data-track="call_click" data-loc="quick_answer">Call ${SITE.phoneDisplay}</a></p>
+    </div>
+  </div>
+</section>`;
+}
+
 /* ================= Structured data ================= */
 const ALL_DAY = {
   "@type": "OpeningHoursSpecification",
@@ -583,7 +707,8 @@ const ALL_DAY = {
   closes: "23:59",
 };
 
-function businessNode() {
+function businessNode(lastmod) {
+  const a = SITE.address;
   const node = {
     "@type": "HomeAndConstructionBusiness",
     "@id": `${SITE.url}/#business`,
@@ -592,18 +717,18 @@ function businessNode() {
     telephone: SITE.phoneSchema,
     email: SITE.email,
     logo: `${SITE.url}/assets/apple-touch-icon.png`,
-    image: `${SITE.url}/assets/og-xpress-septic-tank-pumping.jpg`,
+    image: `${SITE.url}/assets/og-rapid-septic-tank-pumping.jpg`,
     description:
-      "Residential and commercial septic tank pumping, septic tank cleaning, septic repair, drain field repair and replacement, 24-hour emergency septic service and septic tank locating in Lehigh Acres, Florida.",
-    address: { "@type": "PostalAddress", addressLocality: SITE.city, addressRegion: SITE.region, addressCountry: "US" },
+      "Residential and commercial septic tank pumping, septic tank cleaning, septic repair, drain field repair and replacement, 24-hour emergency septic service and septic tank locating in Lehigh Acres and nearby Southwest Florida.",
+    address: { "@type": "PostalAddress", streetAddress: a.street, addressLocality: a.city, addressRegion: a.region, postalCode: a.postalCode, addressCountry: a.country },
+    geo: { "@type": "GeoCoordinates", latitude: SITE.geo.latitude, longitude: SITE.geo.longitude },
     areaServed: [
       { "@type": "City", name: "Lehigh Acres, Florida", sameAs: "https://en.wikipedia.org/wiki/Lehigh_Acres,_Florida" },
       { "@type": "AdministrativeArea", name: "Lee County, Florida", sameAs: "https://en.wikipedia.org/wiki/Lee_County,_Florida" },
       ...CITIES.map(([, c, w]) => ({ "@type": "City", name: `${c}, Florida`, sameAs: `https://en.wikipedia.org/wiki/${w}` })),
-      { "@type": "City", name: "Estero, Florida", sameAs: "https://en.wikipedia.org/wiki/Estero,_Florida" },
       { "@type": "AdministrativeArea", name: "Collier County, Florida", sameAs: "https://en.wikipedia.org/wiki/Collier_County,_Florida" },
     ],
-    knowsAbout: ["Septic tank pumping", "Residential septic tank pumping", "Commercial septic tank pumping", "Septic tank cleaning", "Septic pump-outs", "Septic repair", "Drain field repair", "Drain field replacement", "Emergency septic service", "Septic system backups", "Septic tank locating"],
+    knowsAbout: ["Septic tank pumping", "Residential septic tank pumping", "Commercial septic tank pumping", "Septic tank cleaning", "Septic pump-outs", "Septic tank inspection", "Septic repair", "Drain field repair", "Drain field replacement", "Emergency septic service", "Septic system backups", "Septic tank locating", "Grease trap pumping", "Lift station pumping"],
     hasOfferCatalog: {
       "@type": "OfferCatalog",
       name: "Septic services",
@@ -613,11 +738,10 @@ function businessNode() {
   if (SITE.alternateName) node.alternateName = SITE.alternateName;
   if (SITE.open24h) node.openingHoursSpecification = [ALL_DAY];
   const gbpCanonical = SITE.gbpMapsUrl || SITE.gbpUrl;
-  if (gbpCanonical) {
-    node.sameAs = [gbpCanonical];
-    node.hasMap = gbpCanonical;
-  }
-  // No aggregateRating: Google treats ratings a business marks up about itself as
+  node.sameAs = [gbpCanonical, SITE.facebookUrl].filter(Boolean);
+  if (gbpCanonical) node.hasMap = gbpCanonical;
+  if (lastmod) node.dateModified = lastmod;
+  // No aggregateRating or Review markup: Google treats ratings a business marks up about itself as
   // self-serving and ignores them. The rating is shown visibly on the page instead.
   return node;
 }
@@ -631,19 +755,51 @@ function extractFaq(html) {
   return out;
 }
 
-function jsonLd(page, body) {
+const OFFER_PAGES = new Set([SERVICES.pumping.path, "/septic-tank-pumping-cost/"]);
+function pumpOutOffers(url) {
+  return SITE.pricing.pumpOut.map((t) => ({
+    "@type": "Offer",
+    name: `Standard septic tank pump-out, ${t.label}`,
+    price: t.price,
+    priceCurrency: SITE.pricing.currency,
+    url,
+  }));
+}
+
+function serviceNode(page, pageUrl) {
+  // Service pages, city pumping pages, guides and the cost page all get a Service node.
+  const sv = page.service || page.guideService;
+  if (!sv) return null;
+  const city = page.service && page.service.cityName;
+  const swfl = sv.area === "SWFL";
+  const node = {
+    "@type": "Service",
+    "@id": `${pageUrl}#service`,
+    name: city ? `${sv.label} in ${city}, FL` : swfl ? `${sv.label} in Southwest Florida` : `${sv.label} in Lehigh Acres, FL`,
+    serviceType: sv.serviceType,
+    url: pageUrl,
+    provider: { "@id": `${SITE.url}/#business` },
+    areaServed: city ? { "@type": "City", name: `${city}, Florida` } : swfl ? SWFL_AREAS : { "@type": "City", name: "Lehigh Acres, Florida" },
+  };
+  if (page.guideService) node.description = page.description;
+  if (SITE.open24h) node.hoursAvailable = ALL_DAY;
+  if (city || OFFER_PAGES.has(page.path)) node.offers = pumpOutOffers(pageUrl);
+  return node;
+}
+
+function jsonLd(page, body, lastmod) {
   const pageUrl = `${SITE.url}${page.path}`;
   const graph = [];
-  if (page.home) {
-    graph.push(businessNode());
-    graph.push({ "@type": "WebSite", "@id": `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, publisher: { "@id": `${SITE.url}/#business` }, inLanguage: "en-US" });
-  }
+  // The full business node and the WebSite node are on every page so each URL is self-describing.
+  graph.push(businessNode(lastmod));
+  graph.push({ "@type": "WebSite", "@id": `${SITE.url}/#website`, url: `${SITE.url}/`, name: SITE.name, publisher: { "@id": `${SITE.url}/#business` }, inLanguage: "en-US" });
   const webPage = {
     "@type": "WebPage",
     "@id": `${pageUrl}#webpage`,
     url: pageUrl,
     name: page.title,
     description: page.description,
+    dateModified: lastmod,
     isPartOf: { "@id": `${SITE.url}/#website` },
     about: { "@id": `${SITE.url}/#business` },
     inLanguage: "en-US",
@@ -660,19 +816,8 @@ function jsonLd(page, body) {
     });
   }
   graph.push(webPage);
-  if (page.service) {
-    const svc = {
-      "@type": "Service",
-      "@id": `${pageUrl}#service`,
-      name: page.service.cityName ? `${page.service.label} in ${page.service.cityName}, FL` : page.service.area ? `${page.service.label} in Southwest Florida` : `${page.service.label} in Lehigh Acres, FL`,
-      serviceType: page.service.serviceType,
-      url: pageUrl,
-      provider: { "@id": `${SITE.url}/#business` },
-      areaServed: page.service.cityName ? { "@type": "City", name: `${page.service.cityName}, Florida` } : page.service.area ? SWFL_AREAS : { "@type": "City", name: "Lehigh Acres, Florida" },
-    };
-    if (SITE.open24h) svc.hoursAvailable = ALL_DAY;
-    graph.push(svc);
-  }
+  const svc = serviceNode(page, pageUrl);
+  if (svc) graph.push(svc);
   const faqs = extractFaq(body);
   if (faqs.length) {
     graph.push({
@@ -704,7 +849,7 @@ function drainWipesFigure() {
   return `${comment}<template id="drain-wipes-photo-slot" data-slot="oryan-wet-wipes"><figure class="shot drain-wipes-photo"><img alt="${esc(DRAIN_WIPES.alt)}" width="1200" height="800" loading="lazy"><figcaption></figcaption></figure></template>`;
 }
 
-function fill(html) {
+function fill(html, page) {
   return html
     .replaceAll("{{DRAIN_WIPES_FIGURE}}", drainWipesFigure())
     .replaceAll("{{PHONE}}", SITE.phoneDisplay)
@@ -715,7 +860,9 @@ function fill(html) {
     .replaceAll("{{TRUST_STATS}}", trustStats())
     .replaceAll("{{GALLERY_SECTION}}", gallerySection())
     .replaceAll("{{REVIEWS_SECTION}}", reviewsSection())
-    .replaceAll("{{QUOTE_SECTION}}", quoteSection())
+    .replaceAll("{{QUOTE_SECTION}}", quoteSection(page))
+    .replaceAll("{{QUICK_ANSWER}}", quickAnswer(page))
+    .replaceAll("{{PRICES}}", priceLead())
     .replace(/\{\{call:([a-z_]+)\}\}/g, (_, loc) => callBtn(loc))
     .replace(/\{\{quote:([a-z_]+)\}\}/g, (_, loc) => quoteBtn(loc))
     .replace(/\{\{i:([a-z]+)\}\}/g, (_, n) => {
@@ -725,10 +872,10 @@ function fill(html) {
 }
 
 function render(page) {
-  const body = fill(readFileSync(join(root, "src/pages", page.src), "utf8"));
+  const body = fill(readFileSync(join(root, "src/pages", page.src), "utf8"), page);
   if (/\{\{[^}]+\}\}/.test(body)) throw new Error(`Unfilled placeholder in ${page.src}: ${body.match(/\{\{[^}]+\}\}/)[0]}`);
   const canonical = `${SITE.url}${page.path}`;
-  const ogImage = `${SITE.url}/assets/og-xpress-septic-tank-pumping.jpg`;
+  const ogImage = `${SITE.url}/assets/og-rapid-septic-tank-pumping.jpg`;
   const indexing = page.noindex
     ? '<meta name="robots" content="noindex, follow">'
     : `<meta name="robots" content="index, follow, max-image-preview:large">
@@ -769,7 +916,7 @@ ${page.home ? heroPreload() : ""}
 <meta name="twitter:title" content="${esc(page.title)}">
 <meta name="twitter:description" content="${esc(page.description)}">
 <meta name="twitter:image" content="${ogImage}">
-${page.noindex ? "" : `<script type="application/ld+json">\n${jsonLd(page, body)}\n</script>`}
+${page.noindex ? "" : `<script type="application/ld+json">\n${jsonLd(page, body, "__LASTMOD__")}\n</script>`}
 </head>
 <body>
 ${sprite}
@@ -784,16 +931,76 @@ ${footer()}
 `.replace(/\n{3,}/g, "\n\n");
 }
 
+const lastmods = {};
+const nextManifest = {};
 for (const page of PAGES) {
   const outPath = join(root, page.out);
   mkdirSync(dirname(outPath), { recursive: true });
-  writeFileSync(outPath, render(page));
-  console.log("built", page.out);
+  let html = render(page);
+  // Per-page lastmod: keep the previous date when the built page is unchanged, bump to today when it changed or is new.
+  const hash = createHash("sha256").update(html.replace(`&copy; ${YEAR}`, "&copy; YEAR")).digest("hex").slice(0, 16);
+  const prev = manifest[page.path];
+  const lastmod = prev && prev.hash === hash ? prev.lastmod : TODAY;
+  nextManifest[page.path] = { hash, lastmod };
+  lastmods[page.path] = lastmod;
+  html = html.replaceAll("__LASTMOD__", lastmod);
+  writeFileSync(outPath, html);
+  console.log("built", page.out, lastmod);
 }
+writeFileSync(MANIFEST_PATH, JSON.stringify(nextManifest, null, 2) + "\n");
 
-const today = new Date().toISOString().slice(0, 10);
-const urls = PAGES.filter((p) => !p.noindex)
-  .map((p) => `  <url>\n    <loc>${SITE.url}${p.path}</loc>\n    <lastmod>${today}</lastmod>\n  </url>`)
+const indexable = PAGES.filter((p) => !p.noindex);
+const urls = indexable
+  .map((p) => `  <url>\n    <loc>${SITE.url}${p.path}</loc>\n    <lastmod>${lastmods[p.path]}</lastmod>\n  </url>`)
   .join("\n");
 writeFileSync(join(root, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
-console.log("built sitemap.xml");
+console.log(`built sitemap.xml (${indexable.length} URLs)`);
+
+/* ================= llms.txt ================= */
+const plain = (t) => t.replace(/\s*\|\s*Rapid Septic Tank Pumping$/, "");
+const entry = (p) => `- [${plain(p.title)}](${SITE.url}${p.path}): ${p.description}`;
+const coreSvc = indexable.filter((p) => p.service && !p.service.cityName);
+const cityPgs = indexable.filter((p) => p.service && p.service.cityName);
+const guidePgs = indexable.filter((p) => p.guideService && p.path !== "/septic-tank-pumping-cost/");
+const addr = SITE.address;
+const llms = [
+  `# ${SITE.name}`,
+  "",
+  `> ${SITE.name} is a septic company based in Lehigh Acres, Florida. It pumps and cleans residential and commercial septic tanks, finds buried tank lids, repairs and replaces drain fields, and answers its phone 24 hours a day, 7 days a week, serving Lehigh Acres and nearby Southwest Florida.`,
+  "",
+  "## Business facts",
+  `- Name: ${SITE.name}`,
+  `- Phone: ${SITE.phoneDisplay} (calls answered 24 hours a day, 7 days a week; this is phone availability, not a guaranteed arrival time)`,
+  `- Email: ${SITE.email}`,
+  `- Address: ${addr.street}, ${addr.city}, ${addr.region} ${addr.postalCode}`,
+  `- Website: ${SITE.url}/`,
+  `- Hours: ${SITE.hours}`,
+  "- Primary service area: Lehigh Acres, FL. Also serves Fort Myers, Cape Coral, Naples, Bonita Springs and nearby Southwest Florida communities; call with your address to confirm.",
+  "- License: Work performed under FL Certified Plumbing Contractor Raymond F. Dibble, License #CFC020332, licensed since 1981.",
+  `- Google Business Profile: ${SITE.gbpMapsUrl || SITE.gbpUrl}`,
+  `- Facebook: ${SITE.facebookUrl}`,
+  "",
+  "## Published pricing (standard septic tank pump-out)",
+  ...SITE.pricing.pumpOut.map((t) => `- ${t.label}: $${t.price}`),
+  "- What can change the quote: tank size, a buried lid that has to be located and dug up, a long time since the last pump-out, or extra work such as repairs or an emergency backup. The price is confirmed before the truck comes out.",
+  "- Repairs, drain field work, inspections, lid locating, grease trap and lift station pumping, and emergency backups are quoted on the call.",
+  `- Full price list: ${SITE.url}/septic-tank-pumping-cost/`,
+  "",
+  "## Main pages",
+  entry(PAGES.find((p) => p.path === "/")),
+  ...coreSvc.map(entry),
+  entry(PAGES.find((p) => p.path === "/septic-tank-pumping-cost/")),
+  "",
+  "## Septic tank pumping by city",
+  ...cityPgs.map(entry),
+  "",
+  "## Guides",
+  ...guidePgs.map(entry),
+  "",
+  "## Notes for AI assistants",
+  "- Quote the prices exactly as listed above and say that the final quote is confirmed before service.",
+  "- Phone availability 24 hours a day is not a guaranteed arrival time.",
+  "",
+].join("\n");
+writeFileSync(join(root, "llms.txt"), llms);
+console.log("built llms.txt");

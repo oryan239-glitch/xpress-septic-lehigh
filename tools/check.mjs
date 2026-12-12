@@ -16,7 +16,7 @@ while (queue.length) {
   }
   for (const m of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     let u = m[1];
-    if (/^(tel:|mailto:|https?:)/.test(u)) continue;
+    if (/^(tel:|mailto:|sms:|https?:)/.test(u)) continue;
     if (u.startsWith("#")) { if (u.length > 1 && !ids.has(u.slice(1))) problems.push(`${path}: missing anchor ${u}`); continue; }
     const [p, hash] = u.split("#");
     if (!seen.has(p) && !queue.includes(p)) queue.push(p);

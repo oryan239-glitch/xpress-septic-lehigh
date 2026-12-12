@@ -23,9 +23,30 @@ export default {
   hours: "Open 24 hours, 7 days a week",
   open24h: true,
 
+  // Street address (confirmed by ORyan 2026-11-21 and 2026-11-24; DBA notice published 2026-11-27).
+  // Used in the footer and in the sitewide JSON-LD node. Never use Express's Estero address here.
+  address: { street: "710 North Avenue", city: "Lehigh Acres", region: "FL", postalCode: "33972", country: "US" },
+  // US Census Geocoder (Public_AR_Current benchmark), "710 North Avenue, Lehigh Acres, FL 33972".
+  geo: { latitude: 26.625415, longitude: -81.613585 },
+
+  // Published standard pump-out prices (same list as /septic-tank-pumping-cost/).
+  // Only edit when ORyan changes the real prices; every Quick answer block reads from here.
+  pricing: {
+    currency: "USD",
+    pumpOut: [
+      { label: "1–3 bedrooms", short: "1–3 bedroom", price: "399.99" },
+      { label: "4 bedrooms", short: "4 bedroom", price: "449.99" },
+      { label: "5 bedrooms", short: "5 bedroom", price: "499.99" },
+    ],
+  },
+
+  // Other public profiles for sameAs (only profiles that really exist).
+  facebookUrl: "https://www.facebook.com/profile.php?id=61594780330449",
+
   // ---- Google Business Profile -------------------------------------------
   // Paste the profile's share link (Google Maps → your listing → Share → Copy link).
-  gbpUrl: "https://share.google/f8W3xBO4rIHRu5H44",
+  // Direct listing link (the old share.google link opened a search for the former "Xpress" name).
+  gbpUrl: "https://maps.google.com/?cid=9164737309997358183",
   // Permanent Google Maps URL for the same listing (CID). Used in schema sameAs/hasMap.
   gbpMapsUrl: "https://maps.google.com/?cid=9164737309997358183",
   // "Ask for reviews" link from the Business Profile dashboard (g.page/r/…/review).
