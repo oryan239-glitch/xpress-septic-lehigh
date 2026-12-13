@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
+import { videosSection, videoFeature, videoNodes } from "./videos.mjs";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = (await import(pathToFileURL(join(root, "site.config.mjs")).href)).default;
@@ -818,6 +819,7 @@ function jsonLd(page, body, lastmod) {
   graph.push(webPage);
   const svc = serviceNode(page, pageUrl);
   if (svc) graph.push(svc);
+  graph.push(...videoNodes(body, SITE.url));
   const faqs = extractFaq(body);
   if (faqs.length) {
     graph.push({
@@ -859,6 +861,8 @@ function fill(html, page) {
     .replaceAll("{{HERO_MEDIA}}", heroMedia())
     .replaceAll("{{TRUST_STATS}}", trustStats())
     .replaceAll("{{GALLERY_SECTION}}", gallerySection())
+    .replaceAll("{{VIDEOS_SECTION}}", videosSection())
+    .replace(/\{\{VIDEO:([A-Za-z0-9_-]+)\}\}/g, (_, id) => videoFeature(id))
     .replaceAll("{{REVIEWS_SECTION}}", reviewsSection())
     .replaceAll("{{QUOTE_SECTION}}", quoteSection(page))
     .replaceAll("{{QUICK_ANSWER}}", quickAnswer(page))

@@ -45,3 +45,27 @@
     });
   }
 })();
+
+/* ---------- Pumpout videos: lightweight YouTube facade (loads the youtube-nocookie player only after a click) ---------- */
+(function () {
+  "use strict";
+  var warmed = false;
+  function warm() {
+    if (warmed) return; warmed = true;
+    ["https://www.youtube-nocookie.com", "https://i.ytimg.com"].forEach(function (h) {
+      var l = document.createElement("link"); l.rel = "preconnect"; l.href = h; l.crossOrigin = ""; document.head.appendChild(l);
+    });
+  }
+  document.addEventListener("pointerover", function (e) { if (e.target.closest && e.target.closest("a.yt[data-yt]")) warm(); }, { passive: true });
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest ? e.target.closest("a.yt[data-yt]") : null;
+    if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button) return;
+    e.preventDefault();
+    var id = a.getAttribute("data-yt"), f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?autoplay=1&rel=0&playsinline=1";
+    f.title = a.getAttribute("data-title") || "YouTube video";
+    f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    f.allowFullscreen = true; f.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+    var w = document.createElement("div"); w.className = "yt yt-on"; w.appendChild(f); a.replaceWith(w); f.focus();
+  });
+})();
