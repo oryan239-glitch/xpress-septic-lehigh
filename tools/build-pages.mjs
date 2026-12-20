@@ -86,9 +86,9 @@ const PAGES = [
     src: "index.html",
     out: "index.html",
     path: "/",
-    title: "Rapid Septic Tank Pumping | Lehigh Acres & SW Florida",
+    title: "Rapid Septic Tank Pumping & Septic Tank Service | Lehigh Acres",
     description:
-      "Rapid Septic Tank Pumping is based in Lehigh Acres and serves Southwest Florida. Septic pump-outs from $399.99, 24-hour phone line. Call (239) 506-1163.",
+      "A local septic company based in Lehigh Acres, serving Southwest Florida. Septic pump-outs from $399.99, 24-hour phone line. Call (239) 506-1163.",
     nav: "home",
     home: true,
   },
@@ -96,7 +96,7 @@ const PAGES = [
     src: "septic-tank-pumping.html",
     out: "septic-tank-pumping-lehigh-acres/index.html",
     path: SERVICES.pumping.path,
-    title: "Septic Tank Pumping in Lehigh Acres, FL | Rapid Septic Tank Pumping",
+    title: "Septic Tank Pumping Services & Cleaning, Lehigh Acres FL | Rapid",
     description:
       "Septic tank pumping in Lehigh Acres, FL from $399.99: what changes the quote, how often to pump and what happens on the day. Call (239) 506-1163, open 24 hours.",
     nav: "pumping",
